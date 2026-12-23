@@ -1,57 +1,101 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="utf-8">
-<title>Wobble 🌈 – share your day</title>
-<meta name="description" content="A playful anonymous community. Share your day, trips and feelings with moods, tags, memes and emoji reactions.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🌈%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="/style.css">
+  <meta charset="utf-8">
+  <title>Wobble 🌈 – share your day</title>
+  <meta name="description"
+    content="A playful anonymous community. Share your day, trips and feelings with moods, tags, memes and emoji reactions.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🌈%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/style.css">
 </head>
+
 <body>
-<div class="wrap">
-  <div class="top" id="top"></div>
-  <h1><span>Wobble</span> 🌈🫧</h1>
-  <p class="sub">Share your day, your trips, your feelings. No names, just vibes ✨</p>
-  <div class="banner" id="banner" hidden></div>
+  <div class="wrap">
+    <div class="top" id="top"></div>
+    <h1><span>Wobble</span> 🌈🫧</h1>
+    <p class="sub">Share your day, your trips, your feelings. No names, just vibes ✨</p>
+    <div class="banner" id="banner" hidden></div>
 
-  <div class="box" id="composer" hidden>
-    <div class="me">Posting as <span id="av"></span> <span id="nick"></span></div>
-    <div class="moods" id="moods"></div>
-    <textarea id="text" maxlength="600" placeholder="What’s happening in your world? 🌍"></textarea>
-    <label class="note left"><input type="checkbox" id="asMeme" class="inline"> Make it a meme card 🤣</label>
-    <div class="bgs" id="bgs"></div>
-    <input id="tagsIn" maxlength="60" placeholder="tags, separated by spaces: #travel #happy">
-    <button class="go" id="post" type="button">Post it! 🚀</button>
-    <div class="note" id="msg" role="status"></div>
-  </div>
-  <div class="box prompt" id="loginprompt" hidden>
-    Want to post or react? <button class="go" id="openSignup" type="button">Join with just an email ✨</button>
-    <div class="note">No real name. No profile. A random alias is yours instantly.</div>
+    <div class="box" id="composer" hidden>
+      <div class="me">Posting as <span id="av"></span> <span id="nick"></span></div>
+      <div class="moods" id="moods"></div>
+      <textarea id="text" maxlength="600" placeholder="What’s happening in your world? 🌍"></textarea>
+      <label class="note left"><input type="checkbox" id="asMeme" class="inline"> Make it a meme card 🤣</label>
+      <div class="bgs" id="bgs"></div>
+      <button class="chip" id="gifBtn" type="button">🎞 Add a GIF</button>
+      <div id="gifPanel" hidden>
+        <div id="gifSearchRow" hidden>
+          <input id="gifQ" maxlength="50" placeholder="search GIFs… (cats, party, sleepy)">
+          <button class="chip" id="gifGo" type="button">Search</button>
+        </div>
+        <div class="gifgrid" id="gifGrid"></div>
+        <input id="gifUrl" maxlength="500" placeholder="…or paste a direct GIF link (Giphy, Tenor, Imgur)">
+        <div class="note left">Tip: right-click a GIF and choose “Copy image address”.</div>
+        <button class="chip" id="gifUse" type="button">Use this link</button>
+      </div>
+      <div id="gifPreview" hidden><img id="gifImg" class="gif" alt="Selected GIF"> <button class="small" id="gifX"
+          type="button">✖ remove</button></div>
+      <input id="tagsIn" maxlength="60" placeholder="tags, separated by spaces: #travel #happy">
+      <button class="go" id="post" type="button">Post it! 🚀</button>
+      <div class="note" id="msg" role="status"></div>
+    </div>
+    <div class="box prompt" id="loginprompt" hidden>
+      Want to post or react? <button class="go" id="openSignup" type="button">Join with just an email ✨</button>
+      <div class="note">No real name. No profile. A random alias is yours instantly.</div>
+    </div>
+
+    <div class="filters" id="filters"></div>
+    <div id="feed"></div>
+    <div class="more"><button class="chip" id="more" type="button" hidden>Load more 👇</button></div>
   </div>
 
-  <div class="filters" id="filters"></div>
-  <div id="feed"></div>
-  <div class="more"><button class="chip" id="more" type="button" hidden>Load more 👇</button></div>
-</div>
-
-<dialog id="dlg">
-  <h2 id="dtitle"></h2>
-  <input id="fEmail" type="email" placeholder="email" autocomplete="email" maxlength="254">
-  <input id="fPass" type="password" placeholder="password (8+ characters)" maxlength="128">
-  <div id="signupOnly">
-    <input id="fAlias" placeholder="alias (optional, we’ll invent one)" maxlength="24">
-    <label class="note left"><input type="checkbox" id="fAge" class="inline"> I’m 16 or older</label>
-  </div>
-  <button class="go" id="dgo" type="button">Go</button>
-  <div class="note" id="dmsg" role="status"></div>
-  <div class="links">
-    <button class="chip" id="swLogin" type="button">Log in</button>
-    <button class="chip" id="swSignup" type="button">Sign up</button>
-    <button class="chip" id="swForgot" type="button">Forgot password?</button>
-    <button class="chip" id="dclose" type="button">Close</button>
-  </div>
-</dialog>
-<script src="/app.js"></script>
+  <dialog id="dlg">
+    <h2 id="dtitle"></h2>
+    <input id="fEmail" type="email" placeholder="email" autocomplete="email" maxlength="254">
+    <input id="fPass" type="password" placeholder="password (8+ characters)" maxlength="128">
+    <div id="signupOnly">
+      <input id="fAlias" placeholder="alias (optional, we’ll invent one)" maxlength="24">
+      <label class="note left"><input type="checkbox" id="fAge" class="inline"> I’m 16 or older</label>
+    </div>
+    <button class="go" id="dgo" type="button">Go</button>
+    <div class="note" id="dmsg" role="status"></div>
+    <div class="links">
+      <button class="chip" id="swLogin" type="button">Log in</button>
+      <button class="chip" id="swSignup" type="button">Sign up</button>
+      <button class="chip" id="swForgot" type="button">Forgot password?</button>
+      <button class="chip" id="dclose" type="button">Close</button>
+    </div>
+  </dialog>
+  <dialog id="chatDlg" class="wide">
+    <div class="row">
+      <h2 id="chTitle">💬 Chats</h2><button class="chip" id="chClose" type="button">Close</button>
+    </div>
+    <div id="chList"></div>
+    <div id="chThread" hidden>
+      <div class="row">
+        <button class="chip" id="chBack" type="button">← Back</button>
+        <span class="who" id="chWho"></span>
+        <span class="acts">
+          <button class="small" id="chReport" type="button" title="Report this chat">🚩</button>
+          <button class="small" id="chBlock" type="button" title="Block this person">⛔</button>
+        </span>
+      </div>
+      <div class="msgs" id="chMsgs"></div>
+      <div id="chAnswer" hidden class="row">
+        <button class="go" id="chAccept" type="button">✅ Accept</button>
+        <button class="chip" id="chDecline" type="button">Not now</button>
+      </div>
+      <div class="note" id="chNote"></div>
+      <div class="sendrow" id="chSend" hidden>
+        <input id="chInput" maxlength="500" placeholder="Say something nice…">
+        <button class="go" id="chGo" type="button">Send</button>
+      </div>
+    </div>
+  </dialog>
+  <script src="/app.js"></script>
 </body>
+
 </html>

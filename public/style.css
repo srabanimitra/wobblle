@@ -53,3 +53,20 @@ dialog h2{margin:0 0 4px}
 .mini{border:2px solid var(--line);border-radius:10px;background:var(--card);padding:2px 8px;font-size:.85rem}
 .mini.bad{background:var(--pink);color:#2b2140}
 .stat{display:inline-block;margin-right:14px;font-weight:700}
+
+.gif{max-width:100%;max-height:320px;border:3px solid var(--line);border-radius:14px;display:block}
+.gifgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+.gifgrid button{padding:0;border:2px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);height:80px}
+.gifgrid img{width:100%;height:100%;object-fit:cover;display:block}
+#gifPanel,#gifPreview{margin:8px 0}
+dialog.wide{max-width:480px}
+.msgs{height:260px;overflow-y:auto;border:2px dashed var(--line);border-radius:12px;padding:8px;margin:8px 0;display:flex;flex-direction:column;gap:6px}
+.bubble{max-width:80%;padding:6px 10px;border-radius:14px;border:2px solid var(--line);overflow-wrap:anywhere;white-space:pre-wrap}
+.bubble.me{align-self:flex-end;background:var(--blue);color:#2b2140}
+.bubble.them{align-self:flex-start;background:var(--yellow);color:#2b2140}
+.sendrow{display:flex;gap:8px;align-items:center}
+.sendrow input{margin:0}
+.chatrow{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px 10px;margin-bottom:8px}
+.chatrow .meta{flex:1;min-width:0}
+.chatrow .prev{color:var(--muted);font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{background:var(--pink);color:#2b2140;border-radius:99px;padding:0 8px;font-weight:700;font-size:.8rem}
