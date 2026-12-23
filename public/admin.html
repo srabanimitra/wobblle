@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wobble Admin 🛠</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="chip" href="/">← Back to site</a></div>
+  <h1><span>Admin</span> 🛠</h1>
+  <div id="gate" class="empty">Loading…</div>
+  <div id="panel" hidden>
+    <div class="box"><span class="stat" id="stUsers"></span><span class="stat" id="stPosts"></span><span class="stat" id="stReports"></span></div>
+    <div class="box">
+      <h2>📣 Announcement</h2>
+      <input id="ann" maxlength="200" placeholder="Shown at the top of the site (empty to remove)">
+      <button class="go" id="annSave" type="button">Save</button> <span class="note" id="annMsg"></span>
+    </div>
+    <h2>🚩 Reports</h2><div id="reports"></div>
+    <h2>👥 Users</h2>
+    <input id="uq" placeholder="Search by email or alias">
+    <div id="users"></div>
+  </div>
+</div>
+<script src="/admin.js"></script>
+</body>
+</html>

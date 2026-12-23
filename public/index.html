@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wobble 🌈 – share your day</title>
+<meta name="description" content="A playful anonymous community. Share your day, trips and feelings with moods, tags, memes and emoji reactions.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🌈%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="top" id="top"></div>
+  <h1><span>Wobble</span> 🌈🫧</h1>
+  <p class="sub">Share your day, your trips, your feelings. No names, just vibes ✨</p>
+  <div class="banner" id="banner" hidden></div>
+
+  <div class="box" id="composer" hidden>
+    <div class="me">Posting as <span id="av"></span> <span id="nick"></span></div>
+    <div class="moods" id="moods"></div>
+    <textarea id="text" maxlength="600" placeholder="What’s happening in your world? 🌍"></textarea>
+    <label class="note left"><input type="checkbox" id="asMeme" class="inline"> Make it a meme card 🤣</label>
+    <div class="bgs" id="bgs"></div>
+    <input id="tagsIn" maxlength="60" placeholder="tags, separated by spaces: #travel #happy">
+    <button class="go" id="post" type="button">Post it! 🚀</button>
+    <div class="note" id="msg" role="status"></div>
+  </div>
+  <div class="box prompt" id="loginprompt" hidden>
+    Want to post or react? <button class="go" id="openSignup" type="button">Join with just an email ✨</button>
+    <div class="note">No real name. No profile. A random alias is yours instantly.</div>
+  </div>
+
+  <div class="filters" id="filters"></div>
+  <div id="feed"></div>
+  <div class="more"><button class="chip" id="more" type="button" hidden>Load more 👇</button></div>
+</div>
+
+<dialog id="dlg">
+  <h2 id="dtitle"></h2>
+  <input id="fEmail" type="email" placeholder="email" autocomplete="email" maxlength="254">
+  <input id="fPass" type="password" placeholder="password (8+ characters)" maxlength="128">
+  <div id="signupOnly">
+    <input id="fAlias" placeholder="alias (optional, we’ll invent one)" maxlength="24">
+    <label class="note left"><input type="checkbox" id="fAge" class="inline"> I’m 16 or older</label>
+  </div>
+  <button class="go" id="dgo" type="button">Go</button>
+  <div class="note" id="dmsg" role="status"></div>
+  <div class="links">
+    <button class="chip" id="swLogin" type="button">Log in</button>
+    <button class="chip" id="swSignup" type="button">Sign up</button>
+    <button class="chip" id="swForgot" type="button">Forgot password?</button>
+    <button class="chip" id="dclose" type="button">Close</button>
+  </div>
+</dialog>
+<script src="/app.js"></script>
+</body>
+</html>
