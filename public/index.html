@@ -3,9 +3,9 @@
 
 <head>
   <meta charset="utf-8">
-  <title>Wobble 🌈 – share your day</title>
+  <title>Wobble 🌈 – an anonymous playground: moods, games and chats</title>
   <meta name="description"
-    content="A playful anonymous community. Share your day, trips and feelings with moods, tags, memes and emoji reactions.">
+    content="Wobble is a playful anonymous playground. Post how your day feels, play quick games with friends or strangers, and chat privately only if both people agree.">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon"
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🌈%3C/text%3E%3C/svg%3E">
@@ -16,40 +16,137 @@
   <div class="wrap">
     <div class="top" id="top"></div>
     <h1><span>Wobble</span> 🌈🫧</h1>
-    <p class="sub">Share your day, your trips, your feelings. No names, just vibes ✨</p>
+    <p class="sub">An anonymous playground: share your mood, play games, chat only if both say yes.</p>
+    <nav class="tabs" aria-label="Main">
+      <button class="tab" id="nav-home" type="button">🏠 Home</button>
+      <button class="tab" id="nav-feed" type="button">📝 Feed</button>
+      <button class="tab" id="nav-games" type="button">🎮 Games</button>
+    </nav>
     <div class="banner" id="banner" hidden></div>
 
-    <div class="box" id="composer" hidden>
-      <div class="me">Posting as <span id="av"></span> <span id="nick"></span></div>
-      <div class="moods" id="moods"></div>
-      <textarea id="text" maxlength="600" placeholder="What’s happening in your world? 🌍"></textarea>
-      <label class="note left"><input type="checkbox" id="asMeme" class="inline"> Make it a meme card 🤣</label>
-      <div class="bgs" id="bgs"></div>
-      <button class="chip" id="gifBtn" type="button">🎞 Add a GIF</button>
-      <div id="gifPanel" hidden>
-        <div id="gifSearchRow" hidden>
-          <input id="gifQ" maxlength="50" placeholder="search GIFs… (cats, party, sleepy)">
-          <button class="chip" id="gifGo" type="button">Search</button>
+    <!-- ================= HOME ================= -->
+    <section id="tab-home">
+      <div class="box hero">
+        <h2>Welcome to Wobble! 👋</h2>
+        <p>Wobble is a silly, friendly corner of the internet where <b>nobody needs a real name</b>.
+          Post how your day feels, <b>play quick games</b> with friends or strangers, and chat privately, but only when
+          both of you agree.</p>
+        <div class="row heroBtns">
+          <button class="go" id="heroPlay" type="button">🎮 Play a game</button>
+          <button class="chip big" id="heroFeed" type="button">📝 See what people post</button>
+          <button class="chip big" id="heroJoin" type="button">✨ Join with just an email</button>
         </div>
-        <div class="gifgrid" id="gifGrid"></div>
-        <input id="gifUrl" maxlength="500" placeholder="…or paste a direct GIF link (Giphy, Tenor, Imgur)">
-        <div class="note left">Tip: right-click a GIF and choose “Copy image address”.</div>
-        <button class="chip" id="gifUse" type="button">Use this link</button>
       </div>
-      <div id="gifPreview" hidden><img id="gifImg" class="gif" alt="Selected GIF"> <button class="small" id="gifX"
-          type="button">✖ remove</button></div>
-      <input id="tagsIn" maxlength="60" placeholder="tags, separated by spaces: #travel #happy">
-      <button class="go" id="post" type="button">Post it! 🚀</button>
-      <div class="note" id="msg" role="status"></div>
-    </div>
-    <div class="box prompt" id="loginprompt" hidden>
-      Want to post or react? <button class="go" id="openSignup" type="button">Join with just an email ✨</button>
-      <div class="note">No real name. No profile. A random alias is yours instantly.</div>
-    </div>
 
-    <div class="filters" id="filters"></div>
-    <div id="feed"></div>
-    <div class="more"><button class="chip" id="more" type="button" hidden>Load more 👇</button></div>
+      <h2 class="sech">How it works</h2>
+      <div class="steps">
+        <div class="step">
+          <div class="big">✨</div><b>1. Join in 20 seconds</b>
+          <p>Just an email and a password. You instantly get a random alias like “CheekyPickle42”. No real name, ever.
+          </p>
+        </div>
+        <div class="step">
+          <div class="big">📝</div><b>2. Share your mood</b>
+          <p>Post a thought, a trip, a meme or a GIF. Add a mood emoji and tags so others can find it.</p>
+        </div>
+        <div class="step">
+          <div class="big">🎮</div><b>3. Play together</b>
+          <p>Start a game and send the invite link to a friend, or jump into one that’s waiting in the lobby.</p>
+        </div>
+        <div class="step">
+          <div class="big">💬</div><b>4. Chat if both agree</b>
+          <p>Tap 💬 on a post to ask the author to chat. It only starts if they accept. You can block anytime.</p>
+        </div>
+      </div>
+
+      <h2 class="sech">🤔 Would you rather…</h2>
+      <div class="box">
+        <div id="wyrBody" class="wyrbox"></div>
+        <div class="row"><span class="note" id="wyrNote">Pick one to see what everyone else chose.</span><button
+            class="chip" id="wyrNext" type="button">Next question →</button></div>
+      </div>
+
+      <h2 class="sech">🎮 Play now</h2>
+      <div class="cards">
+        <div class="box gcard">
+          <div class="big">❌⭕</div><b>Tic-Tac-Toe</b>
+          <p>The classic. Beat a friend or a stranger.</p>
+          <button class="go" data-new="ttt" type="button">Start a game</button>
+        </div>
+        <div class="box gcard">
+          <div class="big">✊✋✌️</div><b>Rock-Paper-Scissors</b>
+          <p>First to 3 wins. Both pick in secret!</p>
+          <button class="go" data-new="rps" type="button">Start a game</button>
+        </div>
+        <div class="box gcard">
+          <div class="big">🌈</div><b>Tap Rush (solo)</b>
+          <p>Tap the rainbow as fast as you can for 10 seconds.</p>
+          <button class="go" id="tapStart" type="button">Play instantly</button>
+        </div>
+      </div>
+      <div class="box" id="tapBox" hidden>
+        <div class="note" id="tapInfo"></div>
+        <div class="tapArea" id="tapArea"><button class="tapTarget" id="tapTarget" type="button" aria-label="Tap!"
+            hidden>🌈</button></div>
+      </div>
+
+      <h2 class="sech">Fresh from the feed</h2>
+      <div id="homePosts"></div>
+      <div class="more"><button class="chip" id="homeMore" type="button">See all posts →</button></div>
+    </section>
+
+    <!-- ================= FEED ================= -->
+    <section id="tab-feed" hidden>
+      <div class="box" id="composer" hidden>
+        <div class="me">Posting as <span id="av"></span> <span id="nick"></span></div>
+        <div class="moods" id="moods"></div>
+        <textarea id="text" maxlength="600" placeholder="What’s happening in your world? 🌍"></textarea>
+        <label class="note left"><input type="checkbox" id="asMeme" class="inline"> Make it a meme card 🤣</label>
+        <div class="bgs" id="bgs"></div>
+        <button class="chip" id="gifBtn" type="button">🎞 Add a GIF</button>
+        <div id="gifPanel" hidden>
+          <div id="gifSearchRow" hidden>
+            <input id="gifQ" maxlength="50" placeholder="search GIFs… (cats, party, sleepy)">
+            <button class="chip" id="gifGo" type="button">Search</button>
+          </div>
+          <div class="gifgrid" id="gifGrid"></div>
+          <input id="gifUrl" maxlength="500" placeholder="…or paste a direct GIF link (Giphy, Tenor, Imgur)">
+          <div class="note left">Tip: right-click a GIF and choose “Copy image address”.</div>
+          <button class="chip" id="gifUse" type="button">Use this link</button>
+        </div>
+        <div id="gifPreview" hidden><img id="gifImg" class="gif" alt="Selected GIF"> <button class="small" id="gifX"
+            type="button">✖ remove</button></div>
+        <input id="tagsIn" maxlength="60" placeholder="tags, separated by spaces: #travel #happy">
+        <button class="go" id="post" type="button">Post it! 🚀</button>
+        <div class="note" id="msg" role="status"></div>
+      </div>
+      <div class="box prompt" id="loginprompt" hidden>
+        Want to post or react? <button class="go" id="openSignup" type="button">Join with just an email ✨</button>
+        <div class="note">No real name. No profile. A random alias is yours instantly.</div>
+      </div>
+      <div class="filters" id="filters"></div>
+      <div id="feed"></div>
+      <div class="more"><button class="chip" id="more" type="button" hidden>Load more 👇</button></div>
+    </section>
+
+    <!-- ================= GAMES ================= -->
+    <section id="tab-games" hidden>
+      <div class="box hero">
+        <h2>🎮 Games</h2>
+        <p>Start a game, then <b>send the invite link</b> to a friend (WhatsApp, Telegram, anywhere). Or leave it in the
+          lobby so anyone can join.</p>
+        <label class="note left"><input type="checkbox" id="gListed" class="inline" checked> Show my game in the lobby
+          so anyone can join</label>
+        <div class="row heroBtns">
+          <button class="go" data-new="ttt" data-list="1" type="button">❌⭕ New Tic-Tac-Toe</button>
+          <button class="go" data-new="rps" data-list="1" type="button">✊✋✌️ New Rock-Paper-Scissors</button>
+        </div>
+      </div>
+      <h2 class="sech">🟢 Your games</h2>
+      <div id="myGames"></div>
+      <h2 class="sech">🚪 Lobby: players waiting</h2>
+      <div id="lobby"></div>
+    </section>
   </div>
 
   <dialog id="dlg">
@@ -69,6 +166,25 @@
       <button class="chip" id="dclose" type="button">Close</button>
     </div>
   </dialog>
+
+  <dialog id="gameDlg" class="wide">
+    <div class="row">
+      <h2 id="gTitle">Game</h2><button class="chip" id="gClose" type="button">Close</button>
+    </div>
+    <div class="row gplayers" id="gPlayers"></div>
+    <div class="note gstatus" id="gStatus" role="status"></div>
+    <div id="gBoard"></div>
+    <div id="gInvite" hidden>
+      <input id="gLink" readonly>
+      <div class="row">
+        <button class="chip" id="gCopy" type="button">📋 Copy invite link</button>
+        <button class="chip" id="gShare" type="button" hidden>📤 Share</button>
+        <button class="chip" id="gCancel" type="button">Cancel game</button>
+      </div>
+    </div>
+    <div class="row"><button class="go" id="gRematch" type="button" hidden>🔁 Play again</button></div>
+  </dialog>
+
   <dialog id="chatDlg" class="wide">
     <div class="row">
       <h2 id="chTitle">💬 Chats</h2><button class="chip" id="chClose" type="button">Close</button>
@@ -89,9 +205,13 @@
         <button class="chip" id="chDecline" type="button">Not now</button>
       </div>
       <div class="note" id="chNote"></div>
-      <div class="sendrow" id="chSend" hidden>
-        <input id="chInput" maxlength="500" placeholder="Say something nice…">
-        <button class="go" id="chGo" type="button">Send</button>
+      <div id="chSend" hidden>
+        <div class="row"><button class="chip" id="chTtt" type="button">❌⭕ Invite to Tic-Tac-Toe</button><button
+            class="chip" id="chRps" type="button">✊ Invite to Rock-Paper-Scissors</button></div>
+        <div class="sendrow">
+          <input id="chInput" maxlength="500" placeholder="Say something nice…">
+          <button class="go" id="chGo" type="button">Send</button>
+        </div>
       </div>
     </div>
   </dialog>

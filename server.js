@@ -366,6 +366,176 @@ app.post("/api/chats/:id/report", chatLimit, needLogin, h(async (req, res) => {
   res.json({ ok: true });
 }));
 
+// ---------- Would you rather (works for guests too) ----------
+const WYR = [
+  ["Fly like a bird", "Breathe underwater"], ["Always be 10 minutes late", "Always be 20 minutes early"],
+  ["Have pizza every day", "Never eat pizza again"], ["Talk to animals", "Speak every human language"],
+  ["Live in a treehouse", "Live on a houseboat"], ["Be famous for something silly", "Be unknown but rich"],
+  ["Only whisper", "Only shout"], ["Have a pet dragon", "Have a pet unicorn"],
+  ["Never use social media again", "Never watch a movie again"], ["Be able to pause time", "Be able to rewind time"],
+  ["Always have to sing instead of talk", "Always have to dance when you walk"], ["Eat only sweets", "Eat only spicy food"],
+  ["Live in the mountains", "Live by the sea"], ["Have a rewind button for your life", "Have a pause button for your life"],
+  ["Know every secret", "Be able to keep every secret"], ["Be a superhero by day", "Be a wizard by night"],
+  ["Rainy days forever", "Hot sunny days forever"], ["Have no phone for a month", "Have no friends nearby for a month"],
+  ["Meet your future self", "Meet your past self"], ["Swap lives with a cat", "Swap lives with a dog"],
+  ["Have a tiny elephant", "Have a giant hamster"], ["Skip breakfast forever", "Skip dessert forever"],
+  ["Be the funniest in the room", "Be the smartest in the room"], ["Go to space", "Go to the deepest ocean"],
+  ["Have unlimited ice cream", "Have unlimited pizza"], ["Read minds", "See the future"],
+  ["Live without music", "Live without colors"], ["Teleport anywhere once a day", "Fly anywhere once a week"],
+  ["Have a robot best friend", "Have a ghost best friend"], ["Always find a parking spot", "Always get a window seat"],
+];
+const wyrVoter = req => req.user ? "u" + req.user.id : (/^[a-f0-9]{32}$/.test(req.get("x-guest") || "") ? "g" + req.get("x-guest") : null);
+const wyrIndex = i => { const n = parseInt(i); return Number.isFinite(n) ? ((n % WYR.length) + WYR.length) % WYR.length : Math.floor(Date.now() / 864e5) % WYR.length; };
+async function wyrResult(i, voter) {
+  const rows = await q("SELECT choice, COUNT(*)::int AS n FROM wyr_votes WHERE question=$1 GROUP BY choice", [i]);
+  const votes = [0, 0]; rows.forEach(r => { votes[r.choice] = r.n; });
+  let mine = null;
+  if (voter) { const [m] = await q("SELECT choice FROM wyr_votes WHERE question=$1 AND voter=$2", [i, voter]); if (m) mine = m.choice; }
+  return { i, total: WYR.length, a: WYR[i][0], b: WYR[i][1], mine, votes: mine === null ? null : votes };
+}
+app.get("/api/wyr", h(async (req, res) => res.json(await wyrResult(wyrIndex(req.query.i), wyrVoter(req)))));
+app.post("/api/wyr", mk(30, "Easy there 🐢"), h(async (req, res) => {
+  const voter = wyrVoter(req), i = wyrIndex(req.body && req.body.i), choice = req.body && req.body.choice;
+  if (!voter) return res.status(400).json({ error: "Reload the page and try again" });
+  if (choice !== 0 && choice !== 1) return res.status(400).json({ error: "Pick A or B" });
+  await q("INSERT INTO wyr_votes (question,voter,choice) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING", [i, voter, choice]);
+  res.json(await wyrResult(i, voter));
+}));
+
+// ---------- Two-player games: invite by link or join from the lobby ----------
+const GAME_TYPES = ["ttt", "rps"];
+const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const newCode = () => Array.from({ length: 6 }, () => CODE_CHARS[crypto.randomInt(CODE_CHARS.length)]).join("");
+const initState = t => t === "ttt" ? { board: Array(9).fill(""), turn: "X", winner: null } : { round: 1, score: [0, 0], picks: [null, null], last: null, winner: null };
+const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+const tttWinner = b => { for (const [x, y, z] of LINES) if (b[x] && b[x] === b[y] && b[x] === b[z]) return b[x]; return b.every(Boolean) ? "draw" : null; };
+const RPS_BEATS = { rock: "scissors", paper: "rock", scissors: "paper" };
+const bad = (status, msg) => Object.assign(new Error(msg), { status });
+const gameCode = req => { const c = String(req.params.code || "").toUpperCase(); if (!/^[A-Z0-9]{6}$/.test(c)) throw bad(404, "Game not found"); return c; };
+
+async function withGame(code, fn) {
+  const c = await pool.connect();
+  try {
+    await c.query("BEGIN");
+    const { rows } = await c.query("SELECT * FROM games WHERE code=$1 FOR UPDATE", [code]);
+    if (!rows[0]) throw bad(404, "Game not found");
+    const out = await fn(c, rows[0]);
+    await c.query("COMMIT");
+    return out;
+  } catch (e) { await c.query("ROLLBACK").catch(() => { }); throw e; } finally { c.release(); }
+}
+async function gameView(g, uid) {
+  const ids = [g.host_id, g.guest_id].filter(Boolean);
+  const us = await q("SELECT id, alias, avatar FROM users WHERE id = ANY($1)", [ids]);
+  const u = id => { const x = us.find(v => v.id === id); return x ? { alias: x.alias, avatar: x.avatar } : null; };
+  const seat = uid === g.host_id ? 0 : uid === g.guest_id ? 1 : -1;
+  const st = JSON.parse(g.state);
+  const state = g.type === "rps"
+    ? { round: st.round, score: st.score, picked: [st.picks[0] !== null, st.picks[1] !== null], mine: seat >= 0 ? st.picks[seat] : null, last: st.last, winner: st.winner }
+    : st;
+  return { code: g.code, type: g.type, status: g.status, host: u(g.host_id), guest: g.guest_id ? u(g.guest_id) : null, seat, state };
+}
+const gameLimit = mk(60, "Slow down 🐢");
+
+app.get("/api/games", h(async (req, res) => {
+  const lobby = await q(`SELECT g.code, g.type, g.created_at, u.alias, u.avatar FROM games g JOIN users u ON u.id=g.host_id
+    WHERE g.status='waiting' AND g.listed=true AND g.updated_at>$1 ORDER BY g.id DESC LIMIT 20`, [Date.now() - 36e5]);
+  const mine = req.user ? await q(`SELECT g.code, g.type, g.status, g.host_id, h.alias AS h_alias, h.avatar AS h_av, o.alias AS o_alias, o.avatar AS o_av
+    FROM games g JOIN users h ON h.id=g.host_id LEFT JOIN users o ON o.id=g.guest_id
+    WHERE (g.host_id=$1 OR g.guest_id=$1) AND g.status IN ('waiting','playing') AND g.updated_at>$2 ORDER BY g.updated_at DESC LIMIT 10`, [req.user.id, Date.now() - 864e5]) : [];
+  res.json({
+    lobby: lobby.map(g => ({ code: g.code, type: g.type, alias: g.alias, avatar: g.avatar, createdAt: Number(g.created_at) })),
+    mine: mine.map(g => { const host = g.host_id === req.user.id; return { code: g.code, type: g.type, status: g.status, other: host ? (g.o_alias ? { alias: g.o_alias, avatar: g.o_av } : null) : { alias: g.h_alias, avatar: g.h_av } }; }),
+  });
+}));
+
+app.post("/api/games", gameLimit, needActive, h(async (req, res) => {
+  const type = req.body && req.body.type;
+  if (!GAME_TYPES.includes(type)) return res.status(400).json({ error: "Unknown game" });
+  const [{ n }] = await q("SELECT COUNT(*)::int AS n FROM games WHERE host_id=$1 AND status='waiting' AND updated_at>$2", [req.user.id, Date.now() - 36e5]);
+  if (n >= 3) return res.status(429).json({ error: "You already have games waiting for a player. Cancel one first 🎮" });
+  const now = Date.now();
+  for (let tries = 0; tries < 5; tries++) {
+    const code = newCode();
+    try {
+      await q("INSERT INTO games (code,type,host_id,listed,state,created_at,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$6)",
+        [code, type, req.user.id, !!(req.body && req.body.listed), JSON.stringify(initState(type)), now]);
+      return res.status(201).json({ code });
+    } catch (e) { if (e.code !== "23505") throw e; }
+  }
+  res.status(500).json({ error: "Try again" });
+}));
+
+app.get("/api/games/:code", needLogin, h(async (req, res) => {
+  const [g] = await q("SELECT * FROM games WHERE code=$1", [gameCode(req)]);
+  if (!g) return res.status(404).json({ error: "This game doesn’t exist any more" });
+  res.json(await gameView(g, req.user.id));
+}));
+
+app.post("/api/games/:code/join", gameLimit, needActive, h(async (req, res) => {
+  const uid = req.user.id;
+  const g = await withGame(gameCode(req), async (c, g) => {
+    if (g.host_id === uid || g.guest_id === uid) return g;
+    if (g.guest_id || g.status !== "waiting") throw bad(403, "That game already has two players");
+    const bl = await c.query("SELECT 1 FROM blocks WHERE (blocker_id=$1 AND blocked_id=$2) OR (blocker_id=$2 AND blocked_id=$1)", [uid, g.host_id]);
+    if (bl.rows.length) throw bad(403, "You can’t join this game");
+    await c.query("UPDATE games SET guest_id=$1, status='playing', updated_at=$2 WHERE id=$3", [uid, Date.now(), g.id]);
+    return { ...g, guest_id: uid, status: "playing" };
+  });
+  res.json(await gameView(g, uid));
+}));
+
+app.post("/api/games/:code/move", gameLimit, needActive, h(async (req, res) => {
+  const uid = req.user.id, b = req.body || {};
+  const g = await withGame(gameCode(req), async (c, g) => {
+    const seat = g.host_id === uid ? 0 : g.guest_id === uid ? 1 : -1;
+    if (seat < 0) throw bad(403, "You’re not playing this game");
+    if (g.status !== "playing") throw bad(400, "This game isn’t active");
+    const st = JSON.parse(g.state);
+    if (g.type === "ttt") {
+      const cell = parseInt(b.cell), mark = seat === 0 ? "X" : "O";
+      if (!(cell >= 0 && cell < 9) || st.board[cell]) throw bad(400, "Pick an empty square");
+      if (st.turn !== mark) throw bad(400, "Wait for your turn");
+      st.board[cell] = mark;
+      st.winner = tttWinner(st.board);
+      if (!st.winner) st.turn = mark === "X" ? "O" : "X";
+    } else {
+      if (!RPS_BEATS[b.pick]) throw bad(400, "Pick rock, paper or scissors");
+      if (st.picks[seat] !== null) throw bad(400, "You already picked");
+      st.picks[seat] = b.pick;
+      if (st.picks[0] && st.picks[1]) {
+        const [x, y] = st.picks; let w = null;
+        if (x !== y) w = RPS_BEATS[x] === y ? 0 : 1;
+        if (w !== null) st.score[w]++;
+        st.last = { picks: [x, y], winner: w };
+        st.picks = [null, null]; st.round++;
+        if (st.score[0] >= 3 || st.score[1] >= 3) st.winner = st.score[0] >= 3 ? 0 : 1;
+      }
+    }
+    const status = st.winner !== null && st.winner !== undefined ? "done" : "playing";
+    await c.query("UPDATE games SET state=$1, status=$2, updated_at=$3 WHERE id=$4", [JSON.stringify(st), status, Date.now(), g.id]);
+    return { ...g, state: JSON.stringify(st), status };
+  });
+  res.json(await gameView(g, uid));
+}));
+
+app.post("/api/games/:code/rematch", gameLimit, needActive, h(async (req, res) => {
+  const uid = req.user.id;
+  const g = await withGame(gameCode(req), async (c, g) => {
+    if (g.host_id !== uid && g.guest_id !== uid) throw bad(403, "You’re not playing this game");
+    if (g.status !== "done") return g;
+    const state = JSON.stringify(initState(g.type));
+    await c.query("UPDATE games SET state=$1, status='playing', updated_at=$2 WHERE id=$3", [state, Date.now(), g.id]);
+    return { ...g, state, status: "playing" };
+  });
+  res.json(await gameView(g, uid));
+}));
+
+app.delete("/api/games/:code", needLogin, h(async (req, res) => {
+  const r = await q("DELETE FROM games WHERE code=$1 AND host_id=$2 AND status='waiting' RETURNING 1", [gameCode(req), req.user.id]);
+  res.json({ ok: !!r.length });
+}));
+
 // ---------- Admin ----------
 const admin = express.Router();
 admin.use(needAdmin);
@@ -423,10 +593,14 @@ admin.post("/chat-reports/:id/resolve", h(async (req, res) => {
 app.use("/api/admin", admin);
 
 app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
-app.use((err, _req, res, _next) => { console.error(err); res.status(500).json({ error: "Server error 😿" }); });
+app.use((err, _req, res, _next) => {
+  if (err.status && err.status < 500) return res.status(err.status).json({ error: err.message });
+  console.error(err); res.status(500).json({ error: "Server error 😿" });
+});
 app.use(express.static(path.join(__dirname, "public")));
 
 init().then(async () => {
   if (ADMIN_EMAIL) await q("UPDATE users SET role='admin' WHERE email=$1 AND verified=true", [ADMIN_EMAIL]);
+  setInterval(() => q("DELETE FROM games WHERE updated_at<$1", [Date.now() - 2 * 864e5]).catch(() => { }), 36e5);
   app.listen(PORT, () => console.log(`Wobble running on http://localhost:${PORT} (email verification ${REQUIRE_VERIFY ? "ON" : "OFF"})`));
 }).catch(e => { console.error("Startup failed:", e); process.exit(1); });

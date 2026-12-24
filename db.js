@@ -85,6 +85,24 @@ async function init() {
     blocked_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     PRIMARY KEY (blocker_id, blocked_id)
   );
+  CREATE TABLE IF NOT EXISTS games (
+    id SERIAL PRIMARY KEY,
+    code TEXT UNIQUE NOT NULL,
+    type TEXT NOT NULL,
+    host_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    guest_id INT REFERENCES users(id) ON DELETE SET NULL,
+    listed BOOLEAN NOT NULL DEFAULT false,
+    status TEXT NOT NULL DEFAULT 'waiting',
+    state TEXT NOT NULL,
+    created_at BIGINT NOT NULL,
+    updated_at BIGINT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS wyr_votes (
+    question INT NOT NULL,
+    voter TEXT NOT NULL,
+    choice SMALLINT NOT NULL,
+    PRIMARY KEY (question, voter)
+  );
   CREATE TABLE IF NOT EXISTS chat_reports (
     id SERIAL PRIMARY KEY,
     chat_id INT NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
